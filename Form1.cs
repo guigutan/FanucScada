@@ -36,9 +36,11 @@ namespace FanucScada
         }       
 
         public List<MyMachine> SlcMachine(string _ScadaNO)
-        {           
+        {
+            //  //  tempOneToMany tempItem
             List<MyMachine> list = new List<MyMachine>();
-            string sql = "select * from t_Machine where MachineStatus=1 order by OrderBy";            
+            string sql = "select MachineID,MachineNO,Stype,IpAddr,PortNum,tempOneToMany,tempItem from t_Machine where Status=1 and Stype like '%FANUC%' order by OrderBy";
+
             DataTable dt = sf.slc_of_sql(sql, Common.ConnStr);
             if (dt != null && dt.Rows.Count > 0)
             {
@@ -47,16 +49,18 @@ namespace FanucScada
                     MyMachine mm = new MyMachine();
                     //mm.No=((i + 1) / 10).ToString();//分组
                     mm.No = i.ToString(); //不分组
-                    mm.MachineID = dt.Rows[i]["MachineID"].ToString();
+                    mm.MachineID = Convert.ToInt32(dt.Rows[i]["MachineID"]);
                     mm.MachineNO = dt.Rows[i]["MachineNO"].ToString();
-                    mm.MachineStype = dt.Rows[i]["MachineStype"].ToString();
+                    mm.Stype = dt.Rows[i]["Stype"].ToString();
                     mm.IpAddr = dt.Rows[i]["IpAddr"].ToString();
-                    mm.PortNum = dt.Rows[i]["PortNum"].ToString();
+                    mm.PortNum = Convert.ToInt32(dt.Rows[i]["PortNum"]);
+                    mm.tempOneToMany = Convert.ToInt32(dt.Rows[i]["tempOneToMany"]);
+                    mm.tempItem = dt.Rows[i]["tempItem"].ToString();
                     mm.ScadaNO = _ScadaNO;
                     list.Add(mm);
                 }
             }
-              
+
             return list;
         }
         private void ThreadSlc()
@@ -88,8 +92,9 @@ namespace FanucScada
         }
 
         private void ThreadSCADA(IGrouping<string, MyMachine> group)
-        {                       
-            string sql = "insert into t_scadadata(MachineID,ScadaNO,WkcntrNum,WkcntrCount,LedStatus,ItemString) values  ";
+        {
+            //ScadaID	MachineID	ScadaNO	WkcntrNum	WkcntrCount	[OneToMany]	[WkcntrSum] 	LedStatus	ItemString	OtherMsg	CreateTime
+            string sql = "insert into t_scadadata(MachineID,ScadaNO,WkcntrNum,WkcntrCount,OneToMany,WkcntrSum,LedStatus,ItemString) values  ";          
             foreach (var machine in group)
             {
                 bool CkIp = false;
@@ -106,24 +111,24 @@ namespace FanucScada
                 int WkcntrNum = -1;
                 int WkcntrCount = 0;
                 int LedStatus = -1;
-                string ItemString = "";
-                string ScadaNO = machine.ScadaNO;               
+                string ItemString = machine.tempItem;
+                string MachineID = machine.MachineID.ToString();
+                string ScadaNO = machine.ScadaNO;
+                int OneToMany = machine.tempOneToMany;
+                int WkcntrSum = 0;
                 if (CkIp)
                 {
                     WkcntrNum = mf.GetWkcntrNumFanuc(machine.IpAddr, Convert.ToInt32(machine.PortNum));
-                    WkcntrCount = GetWkcntrCount(WkcntrNum,machine.MachineID, machine.ScadaNO);
-                    LedStatus = mf.GetLedStatusFanuc(machine.MachineStype, machine.IpAddr, Convert.ToInt32(machine.PortNum));
-                    //string ncName = mf.GetNcName(machine.IpAddr, Convert.ToInt32(machine.PortNum));
-                    //string ncText = mf.GetNcText(machine.IpAddr, Convert.ToInt32(machine.PortNum), ncName);
-                    //ncText = ncText.Replace("（", "(").Replace("I", "i").Replace("：", ":").Replace("）", ")");
-                    //ItemString = mf.GetSubstring(ncText, "(i:", ")");
+                    WkcntrCount = GetWkcntrCount(WkcntrNum, MachineID, machine.ScadaNO);
+                    WkcntrSum = WkcntrCount * OneToMany;
+                    LedStatus = mf.GetLedStatusFanuc(machine.Stype, machine.IpAddr, Convert.ToInt32(machine.PortNum));                   
                 }
 
-                sql += string.Format("('{0}','{1}','{2}','{3}','{4}','{5}'),", machine.MachineID, ScadaNO, WkcntrNum, WkcntrCount, LedStatus, ItemString);
+                sql += string.Format("('{0}','{1}','{2}','{3}','{4}','{5}','{6}','{7}'),", MachineID, ScadaNO, WkcntrNum, WkcntrCount, OneToMany, WkcntrSum, LedStatus, ItemString);
             }
 
-            
-            sql= sql.Substring(0, sql.Length - 1);
+
+            sql = sql.Substring(0, sql.Length - 1);
 
             int count = sf.insert_of_sql(sql,Common.ConnStr);
 

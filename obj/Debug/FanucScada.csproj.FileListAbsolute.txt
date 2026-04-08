@@ -97,7 +97,6 @@ E:\mydoc\csharp\FanucScada\bin\Debug\System.Numerics.Vectors.xml
 E:\mydoc\csharp\FanucScada\bin\Debug\System.Runtime.CompilerServices.Unsafe.xml
 E:\mydoc\csharp\FanucScada\bin\Debug\System.Threading.Tasks.Extensions.xml
 E:\mydoc\csharp\FanucScada\obj\Debug\FanucScada.csproj.AssemblyReference.cache
-E:\mydoc\csharp\FanucScada\obj\Debug\FanucScada.exe.config
 E:\mydoc\csharp\FanucScada\obj\Debug\FanucScada.Form1.resources
 E:\mydoc\csharp\FanucScada\obj\Debug\FanucScada.Properties.Resources.resources
 E:\mydoc\csharp\FanucScada\obj\Debug\FanucScada.ServerSetting.resources
